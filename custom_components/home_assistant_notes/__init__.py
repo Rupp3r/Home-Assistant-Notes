@@ -163,17 +163,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotesConfigEntry) -> boo
     # without users having to add a dashboard resource by hand
     add_extra_js_url(hass, CARD_MODULE_URL)
 
-    await async_register_panel(
-        hass,
-        frontend_url_path=PANEL_URL,
-        webcomponent_name=PANEL_COMPONENT_NAME,
-        sidebar_title=PANEL_TITLE,
-        sidebar_icon=PANEL_ICON,
-        module_url="/home_assistant_notes_panel/home-assistant-notes-panel.js",
-        embed_iframe=False,
-        require_admin=False,
-        handle_safe_area=True,
-    )
 
     _LOGGER.info("Home Assistant Notes integration setup complete")
     return True
