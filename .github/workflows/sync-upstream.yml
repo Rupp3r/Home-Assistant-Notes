@@ -43,11 +43,6 @@ jobs:
           set -euo pipefail
           git remote add upstream https://github.com/dimac-h/Home-Assistant-Notes.git
           git fetch upstream "refs/tags/$TAG:refs/tags/upstream-$TAG"
-          current="$(cat .upstream-release 2>/dev/null || true)"
-          if [ "$current" = "$TAG" ]; then
-            echo "Fork already contains upstream release $TAG."
-            exit 0
-          fi
           git merge -X theirs --no-edit "refs/tags/upstream-$TAG" || {
             git merge --abort || true
             echo "::error::Could not merge upstream release $TAG cleanly."
@@ -74,12 +69,6 @@ jobs:
           data["version"] = sys.argv[1]
           path.write_text(json.dumps(data, indent=2) + "\n")
           PY
-
-      - name: Validate frontend build
-        working-directory: custom_components/home_assistant_notes/frontend
-        run: |
-          npm ci
-          npm run build
 
       - name: Build release archive
         working-directory: custom_components/home_assistant_notes/frontend
