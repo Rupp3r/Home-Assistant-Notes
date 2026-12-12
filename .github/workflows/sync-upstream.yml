@@ -48,7 +48,7 @@ jobs:
             echo "Fork already contains upstream release $TAG."
             exit 0
           fi
-          git merge --no-edit "refs/tags/upstream-$TAG" || {
+          git merge -X theirs --no-edit "refs/tags/upstream-$TAG" || {
             git merge --abort || true
             echo "::error::Could not merge upstream release $TAG cleanly."
             exit 1
@@ -81,6 +81,22 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build release archive
+        working-directory: custom_components/home_assistant_notes/frontend
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          cd ..
+          zip -r ../../../home_assistant_notes.zip . \
+            -x 'frontend/node_modules/*' \
+            -x 'frontend/src/*' \
+            -x 'frontend/package.json' \
+            -x 'frontend/package-lock.json' \
+            -x 'frontend/tsconfig.json' \
+            -x 'frontend/vite.config.ts' \
+            -x 'frontend/dist/*'
+
       - name: Commit and publish fork release
         env:
           TAG: ${{ steps.upstream.outputs.tag }}
@@ -100,5 +116,6 @@ jobs:
             git tag "$TAG"
             git push origin "$TAG"
             gh release create "$TAG" --title "Home Assistant Notes $TAG (sidebar disabled)" \
-              --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available."
+              --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available." \
+              home_assistant_notes.zip
           fi
