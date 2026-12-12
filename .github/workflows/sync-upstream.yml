@@ -104,10 +104,15 @@ jobs:
             git commit -m "Sync upstream release $TAG with sidebar disabled"
             git push origin HEAD:main
           fi
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            git tag "$TAG"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+              git tag "$TAG"
+            fi
             git push origin "$TAG"
-            gh release create "$TAG" --title "Home Assistant Notes $TAG (sidebar disabled)" \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Home Assistant Notes $TAG (sidebar disabled)" \
               --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available." \
               home_assistant_notes.zip
+          else
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber home_assistant_notes.zip
           fi
