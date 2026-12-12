@@ -1,6 +1,8 @@
 """Constants for the Home Assistant Notes integration."""
 
 DOMAIN = "home_assistant_notes"
+CONF_SIDEBAR_VISIBILITY = "sidebar_visibility"
+DEFAULT_SIDEBAR_VISIBILITY = "hidden"
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.notes"
 
