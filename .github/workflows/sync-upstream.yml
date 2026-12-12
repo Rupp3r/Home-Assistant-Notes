@@ -1,0 +1,104 @@
+name: Sync upstream release
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-release-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find latest upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/dimac-h/Home-Assistant-Notes/releases/latest --jq .tag_name)"
+          if [ -z "$tag" ]; then
+            echo "No published upstream release found."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Latest upstream release: $tag"
+
+      - name: Sync upstream release source
+        env:
+          TAG: ${{ steps.upstream.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/dimac-h/Home-Assistant-Notes.git
+          git fetch upstream "refs/tags/$TAG:refs/tags/upstream-$TAG"
+          current="$(cat .upstream-release 2>/dev/null || true)"
+          if [ "$current" = "$TAG" ]; then
+            echo "Fork already contains upstream release $TAG."
+            exit 0
+          fi
+          git merge --no-edit "refs/tags/upstream-$TAG" || {
+            git merge --abort || true
+            echo "::error::Could not merge upstream release $TAG cleanly."
+            exit 1
+          }
+
+      - name: Reapply sidebar patch
+        run: |
+          set -euo pipefail
+          python scripts/apply_sidebar_patch.py
+          python -m compileall -q custom_components/home_assistant_notes
+
+      - name: Update release version marker
+        env:
+          TAG: ${{ steps.upstream.outputs.tag }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$TAG" > .upstream-release
+          VERSION="${TAG#v}"
+          python - "$VERSION" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path("custom_components/home_assistant_notes/manifest.json")
+          data = json.loads(path.read_text())
+          data["version"] = sys.argv[1]
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
+      - name: Validate frontend build
+        working-directory: custom_components/home_assistant_notes/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit and publish fork release
+        env:
+          TAG: ${{ steps.upstream.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Sync upstream release $TAG with sidebar disabled"
+            git push origin HEAD:main
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            git tag "$TAG"
+            git push origin "$TAG"
+            gh release create "$TAG" --title "Home Assistant Notes $TAG (sidebar disabled)" \
+              --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available."
+          fi
