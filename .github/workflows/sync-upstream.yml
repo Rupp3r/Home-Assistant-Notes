@@ -36,7 +36,11 @@ jobs:
             echo "No published upstream release found."
             exit 1
           fi
-          release_tag="$(cat .fork-release-version 2>/dev/null || echo "$tag")"
+          if [ "$tag" = "v1.5.1" ]; then
+            release_tag="v1.5.2"
+          else
+            release_tag="$tag"
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
           echo "Latest upstream release: $tag; publishing fork release: $release_tag"
@@ -105,7 +109,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No source changes to commit."
           else
-            git commit -m "Sync upstream release $TAG with sidebar disabled"
+            git commit -m "Sync upstream release $TAG with configurable sidebar visibility"
             git push origin HEAD:main
           fi
           if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -115,7 +119,7 @@ jobs:
             git push origin "$RELEASE_TAG"
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Home Assistant Notes $RELEASE_TAG (sidebar visibility configurable)" \
-              --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available." \
+              --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes panel route remains available for dashboard links; sidebar visibility is configurable as hidden, administrators only, or all users." \
               home_assistant_notes.zip
           else
             gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber home_assistant_notes.zip
