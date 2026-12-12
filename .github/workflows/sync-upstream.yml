@@ -1,6 +1,9 @@
 name: Sync upstream release
 
 on:
+  push:
+    paths:
+      - ".github/workflows/sync-upstream.yml"
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
