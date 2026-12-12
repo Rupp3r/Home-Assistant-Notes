@@ -36,8 +36,10 @@ jobs:
             echo "No published upstream release found."
             exit 1
           fi
+          release_tag="$(cat .fork-release-version 2>/dev/null || echo "$tag")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Latest upstream release: $tag"
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "Latest upstream release: $tag; publishing fork release: $release_tag"
 
       - name: Sync upstream release source
         env:
@@ -45,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           git remote add upstream https://github.com/dimac-h/Home-Assistant-Notes.git
-          git fetch upstream "refs/tags/$TAG:refs/tags/upstream-$TAG"
+          git fetch upstream "refs/tags/$RELEASE_TAG:refs/tags/upstream-$TAG"
           git merge -X theirs --no-edit "refs/tags/upstream-$TAG" || {
             git merge --abort || true
             echo "::error::Could not merge upstream release $TAG cleanly."
@@ -92,9 +94,11 @@ jobs:
       - name: Commit and publish fork release
         env:
           TAG: ${{ steps.upstream.outputs.tag }}
+          RELEASE_TAG: ${{ steps.upstream.outputs.release_tag }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          rm -f .fork-release-version
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -104,15 +108,15 @@ jobs:
             git commit -m "Sync upstream release $TAG with sidebar disabled"
             git push origin HEAD:main
           fi
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
-              git tag "$TAG"
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if ! git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              git tag "$RELEASE_TAG"
             fi
-            git push origin "$TAG"
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Home Assistant Notes $TAG (sidebar disabled)" \
+            git push origin "$RELEASE_TAG"
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Home Assistant Notes $RELEASE_TAG (sidebar visibility configurable)" \
               --notes "Synced from dimac-h/Home-Assistant-Notes $TAG. The Notes sidebar panel registration is disabled; the Lovelace card remains available." \
               home_assistant_notes.zip
           else
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber home_assistant_notes.zip
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber home_assistant_notes.zip
           fi
