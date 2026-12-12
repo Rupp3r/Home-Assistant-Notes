@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           git remote add upstream https://github.com/dimac-h/Home-Assistant-Notes.git
-          git fetch upstream "refs/tags/$RELEASE_TAG:refs/tags/upstream-$TAG"
+          git fetch upstream "refs/tags/$TAG:refs/tags/upstream-$TAG"
           git merge -X theirs --no-edit "refs/tags/upstream-$TAG" || {
             git merge --abort || true
             echo "::error::Could not merge upstream release $TAG cleanly."
