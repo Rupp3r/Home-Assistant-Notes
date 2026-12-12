@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 
 from .const import DOMAIN
+from .options_flow import HomeAssistantNotesOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,6 +20,13 @@ class HomeAssistantNotesConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Home Assistant Notes."""
 
     VERSION = 1
+
+    @staticmethod
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> HomeAssistantNotesOptionsFlow:
+        """Return the options flow."""
+        return HomeAssistantNotesOptionsFlow(config_entry)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
