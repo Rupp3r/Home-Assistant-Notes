@@ -10,6 +10,7 @@ from homeassistant.components.frontend import (
     remove_extra_js_url,
 )
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -30,6 +31,11 @@ from .const import (
     ATTR_PINNED,
     ATTR_TAGS,
     DEFAULT_COLOR,
+    CONF_SIDEBAR_VISIBILITY,
+    DEFAULT_SIDEBAR_VISIBILITY,
+    PANEL_TITLE,
+    PANEL_ICON,
+    PANEL_COMPONENT_NAME,
     PANEL_URL,
 )
 from .storage import NotesStorage
@@ -138,6 +144,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def async_reload_entry(
+    hass: HomeAssistant, entry: NotesConfigEntry
+) -> None:
+    """Reload Home Assistant Notes after its options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: NotesConfigEntry) -> bool:
     """Set up Home Assistant Notes from a config entry."""
     notes_storage = NotesStorage(hass)
@@ -159,6 +172,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotesConfigEntry) -> boo
     # without users having to add a dashboard resource by hand
     add_extra_js_url(hass, CARD_MODULE_URL)
 
+    # Keep the panel URL registered even when its sidebar entry is hidden.
+    # The Lovelace card deep-links to this URL when a user opens a note.
+    sidebar_visibility = entry.options.get(
+        CONF_SIDEBAR_VISIBILITY, DEFAULT_SIDEBAR_VISIBILITY
+    )
+    show_sidebar = sidebar_visibility != "hidden"
+
+    await async_register_panel(
+        hass,
+        frontend_url_path=PANEL_URL,
+        webcomponent_name=PANEL_COMPONENT_NAME,
+        sidebar_title=PANEL_TITLE if show_sidebar else None,
+        sidebar_icon=PANEL_ICON if show_sidebar else None,
+        module_url="/home_assistant_notes_panel/home-assistant-notes-panel.js",
+        embed_iframe=False,
+        require_admin=sidebar_visibility == "admins",
+        handle_safe_area=True,
+    )
+
+
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
     _LOGGER.info("Home Assistant Notes integration setup complete")
     return True
