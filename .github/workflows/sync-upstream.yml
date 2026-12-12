@@ -1,4 +1,4 @@
-name: Sync upstream release
+name: Sync upstream release # rebuild panel and visibility fix
 
 on:
   push:
