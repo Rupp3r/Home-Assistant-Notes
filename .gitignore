@@ -62,3 +62,6 @@ custom_components/home_assistant_notes/www/*
 
 # Generated HACS release artifact
 home_assistant_notes.zip
+
+# One-time custom release version override (consumed by workflow)
+.fork-release-version
