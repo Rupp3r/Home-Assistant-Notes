@@ -87,5 +87,13 @@
     "not_loaded": {
       "message": "Home Assistant Notes is not set up. Add the integration in Settings > Devices & Services."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sidebar visibility",
+        "description": "Choose who sees the Home Assistant Notes sidebar entry. Hiding the entry does not disable dashboard note links."
+      }
+    }
   }
 }
