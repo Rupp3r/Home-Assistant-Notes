@@ -9,7 +9,6 @@ from homeassistant.components.frontend import (
     async_remove_panel,
     remove_extra_js_url,
 )
-from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -31,10 +30,7 @@ from .const import (
     ATTR_PINNED,
     ATTR_TAGS,
     DEFAULT_COLOR,
-    PANEL_TITLE,
-    PANEL_ICON,
     PANEL_URL,
-    PANEL_COMPONENT_NAME,
 )
 from .storage import NotesStorage
 
