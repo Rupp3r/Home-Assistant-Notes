@@ -26,7 +26,7 @@ class HomeAssistantNotesConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_entry: config_entries.ConfigEntry,
     ) -> HomeAssistantNotesOptionsFlow:
         """Return the options flow."""
-        return HomeAssistantNotesOptionsFlow(config_entry)
+        return HomeAssistantNotesOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
